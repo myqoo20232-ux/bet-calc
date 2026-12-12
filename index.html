@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>本金速算：起手注與各倍注碼計算機</title>
+<style>
+:root{--bg:#0b1220;--card:#131c31;--line:#243152;--tx:#e8edf7;--mute:#8b98b8;--blue:#3b82f6;--red:#ef4444;--green:#22c55e;--gold:#fbbf24}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:"Microsoft JhengHei","PingFang TC",system-ui,sans-serif;padding:14px;max-width:760px;margin:auto}
+h1{font-size:20px;margin:4px 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+label{font-size:12px;color:var(--mute);display:block;margin-bottom:4px}
+input,select{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:#0b1426;color:var(--tx);font-size:16px}
+.hero-input{font-size:32px;font-weight:800;color:var(--gold);text-align:center;padding:12px;border:2px solid var(--blue)}
+.quick-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button{cursor:pointer;border:0;border-radius:8px;padding:10px 14px;font-size:14px;font-weight:700;color:#fff}
+button:disabled{opacity:.35;cursor:not-allowed}
+.b-red{background:var(--red);flex:2}.b-gray{background:#475569;flex:1}.b-blue{background:var(--blue)}
+.b-tab{background:#0b1426;border:1px solid var(--line);color:var(--mute);padding:8px 12px}
+.b-tab.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;margin-top:10px}
+.result-head{text-align:center;padding:6px 0 10px}
+.result-head .sub{font-size:13px;color:var(--mute)}
+.result-head .big{font-size:44px;font-weight:800;color:var(--blue);line-height:1.15;margin:4px 0}
+.result-head .big small{font-size:18px;color:var(--tx)}
+.result-head .formula{font-size:13px;color:#cbd5e1;margin-top:4px}
+.result-head .formula b{color:var(--gold)}
+.banner{display:none;padding:10px 12px;border-radius:8px;font-weight:700;text-align:center;margin-top:10px;font-size:14px}
+.banner.win{display:block;background:#052e16;border:1px solid var(--green);color:#86efac}
+.banner.lose{display:block;background:#450a0a;border:1px solid var(--red);color:#fca5a5}
+.banner.warn{display:block;background:#3a2c08;border:1px solid var(--gold);color:#fde68a}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+th,td{padding:10px 6px;border-bottom:1px solid var(--line);text-align:center}
+th{color:var(--mute);font-size:12px;font-weight:500}
+tbody tr{cursor:pointer;transition:background .12s}
+tbody tr:hover{background:#1a2744}
+tbody tr.active{background:#3a2c08}
+tbody tr.active td{color:#fff;font-weight:700}
+tbody tr.over td{color:#fca5a5}
+.bet-cell{font-size:18px;font-weight:800;color:#60a5fa}
+.win-cell{color:#4ade80;font-weight:700}
+.lose-cell{color:#f87171}
+.tip{font-size:12px;color:var(--mute);margin-top:8px;text-align:center}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.cmp-box{background:#0b1426;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:13px;line-height:1.6}
+.cmp-box b{color:var(--gold)}
+.foot{font-size:12px;color:var(--mute);line-height:1.7}
+</style>
+</head>
+<body>
+<h1>💰 剩餘本金速算：起手注與各倍注碼</h1>
+
+<div class="card">
+  <label for="bk">👇 輸入你現在剩下的本金（即時自動算）</label>
+  <input id="bk" class="hero-input" type="number" value="1000" min="0" step="1" oninput="calc()">
+  <div class="quick-acts">
+    <button class="b-red" id="btnLoseRound" onclick="loseRound()">這輪斷了（扣起手注，重算下一輪）</button>
+    <button class="b-gray" id="btnUndo" onclick="undoBk()" disabled>復原</button>
+    <button class="b-gray" onclick="resetBk()">回 1000</button>
+  </div>
+
+  <div class="grid">
+    <div>
+      <label>打法模式</label>
+      <select id="mode" onchange="calc()">
+        <option value="paroli" selected>反倍投（贏了加倍）</option>
+        <option value="marti">正倍投（輸了加倍）</option>
+      </select>
+    </div>
+    <div>
+      <label>目標金額</label>
+      <input id="target" type="number" value="2000" min="1" oninput="calc()">
+    </div>
+    <div>
+      <label>連幾把（層數）</label>
+      <div style="display:flex;gap:6px">
+        <button type="button" class="b-tab" id="t5" onclick="setLv(5)">5連</button>
+        <button type="button" class="b-tab on" id="t6" onclick="setLv(6)">6連</button>
+        <input id="lv" type="number" value="6" min="2" max="10" style="width:62px;padding:6px;text-align:center" oninput="syncLvBtns();calc()">
+      </div>
+    </div>
+    <div>
+      <label>最低注</label>
+      <input id="minBet" type="number" value="10" min="1" oninput="calc()">
+    </div>
+    <div>
+      <label>桌台上限</label>
+      <input id="maxBet" type="number" value="1000" min="1" oninput="calc()">
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="result-head">
+    <div class="sub" id="modeTitle">本輪起手注（第 1 把押【閒】）</div>
+    <div class="big"><span id="baseAmt">16</span> <small>元</small></div>
+    <div class="formula" id="formula"></div>
+  </div>
+  <div id="banner" class="banner"></div>
+
+  <table>
+    <thead><tr id="thead"></tr></thead>
+    <tbody id="tbody"></tbody>
+  </table>
+  <div class="tip">💡 點一下表格中任一列，可以標記你現在打到第幾把（再點一下取消）</div>
+</div>
+
+<div class="card" id="cmpCard">
+  <div style="font-size:13px;color:var(--mute)">以目前本金快速比較（反倍投・贏了加倍）：</div>
+  <div class="cmp" id="cmpBox"></div>
+</div>
+
+<div class="card foot">
+  ⚠️ 每局勝率不會因為注碼法而改變。到達目標請立刻出金離桌；本金不足時請停手，不要儲值追。<br>
+  在台灣參與線上賭博屬違法，且平台可能無法出金。戒賭專線：0800-555-911。
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+let activeRow=0;
+let bkHistory=[];
+let lastBase=16;
+
+function setLv(n){
+  $('lv').value=n;
+  syncLvBtns();
+  activeRow=0;
+  calc();
+}
+function syncLvBtns(){
+  const n=parseInt($('lv').value)||6;
+  $('t5').classList.toggle('on',n===5);
+  $('t6').classList.toggle('on',n===6);
+}
+function calcBase(B,target,minBet,D,mode){
+  if(mode==='paroli'){
+    let b=Math.ceil((target-B)/D);
+    if(b<minBet) b=minBet;
+    return b;
+  }else{
+    let b=Math.floor(Math.min(B/D, target-B));
+    if(b<minBet) b=minBet;
+    return b;
+  }
+}
+
+function calc(){
+  const B=Math.max(0, parseFloat($('bk').value)||0);
+  const target=Math.max(1, parseFloat($('target').value)||2000);
+  const N=Math.max(2, Math.min(10, parseInt($('lv').value)||6));
+  const D=Math.pow(2,N)-1;
+  const minBet=Math.max(1, parseFloat($('minBet').value)||10);
+  const maxBet=Math.max(1, parseFloat($('maxBet').value)||1000);
+  const mode=$('mode').value;
+  const isP=(mode==='paroli');
+
+  const base=calcBase(B,target,minBet,D,mode);
+  lastBase=base;
+
+  $('modeTitle').textContent=isP?('本輪起手注（第 1 把押【閒】，連贏 '+N+' 把收）'):('本輪起手注（第 1 層押【閒】，輸了加倍最多 '+N+' 層）');
+  $('baseAmt').textContent=(B>=target)?'已達標':base;
+
+  // formula
+  if(B>=target){
+    $('formula').innerHTML='目前本金 <b>'+B+'</b> 已達目標 <b>'+target+'</b>！';
+  }else if(isP){
+    const raw=(target-B)/D;
+    const ceiled=Math.ceil(raw);
+    $('formula').innerHTML='('+target+' − '+B+') ÷ '+D+' = '+raw.toFixed(2)+' → 無條件進位 <b>'+ceiled+'</b>'+(base>ceiled?'（套用最低注 <b>'+minBet+'</b>）':'');
+  }else{
+    const fl=Math.floor(B/D);
+    $('formula').innerHTML=B+' ÷ '+D+' = '+fl+(base!==fl?'（調整為 <b>'+base+'</b>）':'');
+  }
+
+  // banner / warnings
+  const bn=$('banner');
+  const topBet=base*Math.pow(2,N-1);
+  if(B>=target){
+    bn.className='banner win';
+    bn.textContent='🎉 本金已達標（'+B+' ≥ '+target+'），立刻出金離桌！';
+  }else if(isP && base>B){
+    bn.className='banner lose';
+    bn.textContent='⛔ 剩餘本金 '+B+' 不足以押起手注 '+base+' 元，請停手不要儲值追！';
+  }else if(!isP && B<base*D){
+    let n=0,t=0; while(n<N && t+base*Math.pow(2,n)<=B){t+=base*Math.pow(2,n);n++;}
+    bn.className='banner warn';
+    bn.textContent='⚠️ 目前本金 '+B+' 撐不滿 '+N+' 層（需要 '+base*D+'），最多只撐得住 '+n+' 層。';
+  }else if(topBet>maxBet){
+    bn.className='banner warn';
+    bn.textContent='⚠️ 注意：第 '+N+' 把下注將達 '+topBet+' 元，超過桌台上限 '+maxBet+' 元！';
+  }else{
+    bn.className='banner';
+    bn.textContent='';
+  }
+
+  // table header & rows
+  if(isP){
+    $('thead').innerHTML='<th>把數</th><th>倍數</th><th>這把押【閒】</th><th>贏了後本金</th><th>若這把輸剩多少</th>';
+    let rows='';
+    for(let i=1;i<=N;i++){
+      const mult=Math.pow(2,i-1);
+      const bet=base*mult;
+      const winBk=B+base*(Math.pow(2,i)-1);
+      const loseBk=B-base;
+      const over=(bet>maxBet);
+      const cls=(activeRow===i?'active ':'')+(over?'over':'');
+      rows+='<tr class="'+cls+'" onclick="toggleRow('+i+')">'
+        +'<td>第 '+i+' 把</td>'
+        +'<td>'+mult+' 倍</td>'
+        +'<td class="bet-cell">'+bet+(over?' ⚠️':'')+'</td>'
+        +'<td class="win-cell">'+winBk+(i===N && winBk>=target?' 🎉':'')+'</td>'
+        +'<td class="lose-cell">'+loseBk+'（淨輸 '+base+'）</td>'
+        +'</tr>';
+    }
+    $('tbody').innerHTML=rows;
+    $('btnLoseRound').textContent='這輪斷了（−'+base+' 元，變 '+(B-base)+'）';
+    $('btnLoseRound').disabled=(B<base || B>=target);
+  }else{
+    $('thead').innerHTML='<th>層數</th><th>倍數</th><th>這把押【閒】</th><th>累計投入</th><th>贏了後本金</th><th>輸了剩多少</th>';
+    let rows='', cum=0;
+    for(let i=1;i<=N;i++){
+      const mult=Math.pow(2,i-1);
+      const bet=base*mult;
+      cum+=bet;
+      const winBk=B+base;
+      const loseBk=B-cum;
+      const over=(bet>maxBet || cum>B);
+      const cls=(activeRow===i?'active ':'')+(over?'over':'');
+      rows+='<tr class="'+cls+'" onclick="toggleRow('+i+')">'
+        +'<td>第 '+i+' 層</td>'
+        +'<td>'+mult+' 倍</td>'
+        +'<td class="bet-cell">'+bet+(over?' ⚠️':'')+'</td>'
+        +'<td>'+cum+'</td>'
+        +'<td class="win-cell">'+winBk+'</td>'
+        +'<td class="lose-cell">'+loseBk+'</td>'
+        +'</tr>';
+    }
+    $('tbody').innerHTML=rows;
+    $('btnLoseRound').textContent='整輪連輸 '+N+' 層（−'+cum+' 元）';
+    $('btnLoseRound').disabled=(B<=0 || B>=target);
+  }
+
+  // 5-streak vs 6-streak quick comparison
+  $('cmpCard').style.display=isP?'block':'none';
+  if(isP){
+    const b5=calcBase(B,target,minBet,31,'paroli');
+    const b6=calcBase(B,target,minBet,63,'paroli');
+    const max5=b5*16, max6=b6*32;
+    const ok5=(b5<=B && max5<=maxBet), ok6=(b6<=B && max6<=maxBet);
+    $('cmpBox').innerHTML=
+      '<div class="cmp-box"><b>5 連（÷31）</b><br>起手注：<b>'+b5+'</b> 元<br>第 5 把最大：<b>'+max5+'</b> 元'+(max5>maxBet?' ⚠️超限':'')+'<br>達標本金：'+(B+b5*31)+'<br>單輪機率：約 2.9% '+(ok5?'':'（本金/上限不足）')+'</div>'
+      +'<div class="cmp-box"><b>6 連（÷63）</b><br>起手注：<b>'+b6+'</b> 元<br>第 6 把最大：<b>'+max6+'</b> 元'+(max6>maxBet?' ⚠️超限':'')+'<br>達標本金：'+(B+b6*63)+'<br>單輪機率：約 1.4% '+(ok6?'':'（本金/上限不足）')+'</div>';
+  }
+}
+
+function toggleRow(i){
+  activeRow=(activeRow===i)?0:i;
+  calc();
+}
+function loseRound(){
+  const B=parseFloat($('bk').value)||0;
+  const mode=$('mode').value;
+  const N=Math.max(2, Math.min(10, parseInt($('lv').value)||6));
+  const loss=(mode==='paroli')?lastBase:(lastBase*(Math.pow(2,N)-1));
+  bkHistory.push(B);
+  $('bk').value=Math.max(0, B-loss);
+  activeRow=0;
+  $('btnUndo').disabled=false;
+  calc();
+}
+function undoBk(){
+  if(!bkHistory.length) return;
+  $('bk').value=bkHistory.pop();
+  activeRow=0;
+  $('btnUndo').disabled=(bkHistory.length===0);
+  calc();
+}
+function resetBk(){
+  bkHistory.push(parseFloat($('bk').value)||0);
+  $('bk').value=1000;
+  activeRow=0;
+  $('btnUndo').disabled=false;
+  calc();
+}
+
+calc();
+</script>
+</body>
+</html>
